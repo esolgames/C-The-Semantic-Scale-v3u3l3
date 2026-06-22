@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Semantic Scale</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* slate-900 */
+            color: #f8fafc;
+            touch-action: manipulation;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* --- STREAMING_CHUNK: Setting up the layout and split view... --- */
+
+        /* Top Half: The Diorama Stage */
+        .stage-area {
+            background: linear-gradient(to bottom, #38bdf8, #bae6fd);
+            position: relative;
+            overflow: hidden;
+            transition: background 0.8s ease;
+        }
+
+        /* The Balance Scale Container */
+        .scale-container {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            max-width: 300px;
+            z-index: 10;
+        }
+
+        /* The Pivoting Beam */
+        .scale-beam {
+            width: 100%;
+            height: 8px;
+            background-color: #475569;
+            border-radius: 4px;
+            position: relative;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-origin: center center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        /* The Base/Fulcrum */
+        .scale-base {
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-bottom: 40px solid #334155;
+            position: absolute;
+            bottom: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        /* Scale Pans */
+        .scale-pan {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            top: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .pan-left { left: 0; transform: translateX(-50%); }
+        .pan-right { right: 0; transform: translateX(50%); }
+
+        /* The string connecting beam to pan */
+        .pan-string {
+            width: 2px;
+            height: 40px;
+            background-color: #94a3b8;
+            margin-bottom: -5px;
+        }
+        
+        /* The actual pan holding the concept */
+        .pan-plate {
+            width: 100%;
+            height: 15px;
+            background-color: #64748b;
+            border-radius: 50% 50% 50% 50% / 0% 0% 100% 100%;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 5px;
+            position: relative;
+        }
+
+        /* Elements sitting on the scale */
+        .scale-item {
+            font-size: 2.5rem;
+            position: absolute;
+            bottom: 10px;
+            filter: drop-shadow(0 4px 4px rgba(0,0,0,0.3));
+            transition: all 0.4s ease;
+        }
+
+        /* --- STREAMING_CHUNK: Animations and Interactions... --- */
+
+        /* Scale Tilt States */
+        .tilt-left { transform: rotate(-15deg); }
+        .tilt-right { transform: rotate(15deg); }
+        .tilt-balanced { transform: rotate(0deg); }
+
+        /* Option Cards */
+        .word-card {
+            background-color: #1e293b; /* slate-800 */
+            border: 2px solid #334155;
+            border-radius: 12px;
+            padding: 1rem;
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #e2e8f0;
+            text-align: center;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            user-select: none;
+        }
+        
+        .word-card:active {
+            transform: scale(0.95);
+        }
+
+        .word-card.success {
+            background-color: #10b981 !important;
+            border-color: #059669 !important;
+            color: white !important;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+            pointer-events: none;
+        }
+
+        /* Sentence Blank Styling */
+        .sentence-blank {
+            display: inline-block;
+            min-width: 80px;
+            border-bottom: 3px solid #64748b;
+            text-align: center;
+            padding: 0 8px;
+            color: #fcd34d; /* amber-300 */
+            font-weight: 700;
+            transition: all 0.3s;
+        }
+
+        /* Success Stage Animations */
+        @keyframes popUp {
+            0% { transform: scale(0) translateY(50px); opacity: 0; }
+            80% { transform: scale(1.2) translateY(-10px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        .anim-pop {
+            animation: popUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Specific Diorama Elements */
+        #diorama-sun {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 4rem;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .sun-active {
+            opacity: 1 !important;
+            transform: scale(1) rotate(45deg) !important;
+            filter: drop-shadow(0 0 20px #fef08a);
+        }
+
+        #diorama-character {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            font-size: 5rem;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 5;
+        }
+
+        .char-jump {
+            transform: translate(60px, -40px) rotate(15deg);
+        }
+
+        /* Error Shake */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-5px); }
+            40% { transform: translateX(5px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+        .shake-error {
+            animation: shake 0.4s ease-in-out;
+            background-color: #ef4444 !important;
+            border-color: #b91c1c !important;
+        }
+
+    </style>
+</head>
+<body class="p-0 sm:p-4 gap-4">
+
+    <!-- Header -->
+    <header class="p-4 flex justify-between items-center bg-slate-800 shadow-md shrink-0 z-20 sm:rounded-2xl sm:border border-slate-700">
+        <div class="flex items-center gap-2 text-sky-400">
+            <svg class="w-6 h-6 sm:w-8 sm:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path></svg>
+            <h1 class="font-display font-bold text-xl sm:text-2xl tracking-wide">Semantic Scale</h1>
+        </div>
+        <div class="bg-slate-900 text-sky-400 px-3 py-1 rounded-full text-sm font-bold border border-slate-700" id="progress-tracker">
+            1 / 6
+        </div>
+    </header>
+
+    <!-- Main Game Area -->
+    <main class="flex-1 w-full max-w-lg mx-auto flex flex-col relative rounded-3xl overflow-hidden shadow-2xl bg-slate-800 border-2 border-slate-700">
+        
+        <!-- --- STREAMING_CHUNK: Building the Diorama Stage... --- -->
+        
+        <!-- Top Half: Diorama Stage -->
+        <section id="stage-bg" class="stage-area h-2/5 min-h-[200px] shrink-0 border-b-4 border-slate-900 flex flex-col justify-end pb-8">
+            
+            <!-- Dynamic Environment Props -->
+            <div id="diorama-sun">☀️</div>
+            <div id="diorama-prop" class="absolute bottom-20 right-10 text-6xl opacity-50 z-0">🌊</div>
+            
+            <!-- Character -->
+            <div id="diorama-character">🥶</div>
+
+            <!-- The Scale -->
+            <div class="scale-container">
+                <div id="scale-beam" class="scale-beam tilt-left">
+                    <!-- Left Pan (The "Too" concept) -->
+                    <div class="scale-pan pan-left">
+                        <div class="pan-string"></div>
+                        <div class="pan-plate">
+                            <div id="item-left" class="scale-item text-4xl">🧊</div>
+                        </div>
+                    </div>
+                    <!-- Right Pan (The "Enough" concept) -->
+                    <div class="scale-pan pan-right">
+                        <div class="pan-string"></div>
+                        <div class="pan-plate">
+                            <div id="item-right" class="scale-item text-4xl opacity-0 scale-50">🔥</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="scale-base"></div>
+            </div>
+            
+        </section>
+
+        <!-- --- STREAMING_CHUNK: Constructing the interactive sentence area... --- -->
+
+        <!-- Bottom Half: Interactions -->
+        <section class="flex-1 flex flex-col p-6 bg-slate-900 gap-6">
+            
+            <!-- Sentences Display -->
+            <div class="bg-slate-800 rounded-2xl p-4 border border-slate-700 shadow-inner text-center flex flex-col gap-3">
+                
+                <div class="flex items-center justify-center gap-2 text-slate-300 font-medium">
+                    <span class="text-xs uppercase tracking-widest text-slate-500 font-bold">Baseline:</span>
+                    <span id="sentence-base" class="text-lg">It's too cold to swim.</span>
+                </div>
+                
+                <div class="h-px w-3/4 mx-auto bg-slate-700"></div>
+                
+                <div class="flex items-center justify-center gap-2 text-white font-bold text-xl sm:text-2xl font-display">
+                    <span id="sentence-target-start">It isn't</span>
+                    <span id="target-blank" class="sentence-blank"></span>
+                    <span id="sentence-target-end">enough.</span>
+                </div>
+            </div>
+
+            <!-- Choices Grid -->
+            <div class="flex-1 flex flex-col justify-end pb-4">
+                <p class="text-center text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Select the correct balance</p>
+                <div class="grid grid-cols-2 gap-3 sm:gap-4" id="options-grid">
+                    <!-- Buttons injected via JS -->
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Completion Modal -->
+    <div id="end-modal" class="fixed inset-0 bg-slate-900/90 z-50 hidden flex-col items-center justify-center p-6 backdrop-blur-sm">
+        <div class="bg-slate-800 border-2 border-sky-500 rounded-3xl p-8 max-w-sm w-full text-center shadow-[0_0_30px_rgba(56,189,248,0.2)] transform scale-95 transition-transform duration-300" id="modal-content">
+            <div class="text-6xl mb-6">⚖️</div>
+            <h2 class="font-display text-2xl font-bold text-white mb-2">Perfect Balance!</h2>
+            <p class="text-slate-400 mb-8 font-medium">You successfully mapped the relationships between 'too' and 'not enough'.</p>
+            <button onclick="location.reload()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-4 rounded-xl transition-colors shadow-lg shadow-sky-600/30 text-lg uppercase tracking-widest active:scale-95">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <!-- --- STREAMING_CHUNK: Game Logic and Audio... --- -->
+    <script>
+        // Game Data (Based on lesson pairs: cold/hot, short/tall, young/old, weak/strong)
+        const gameData = [
+            {
+                base: "It's too cold to swim.",
+                targetStart: "It isn't",
+                targetEnd: "enough.",
+                correctWord: "warm",
+                options: ["warm", "old", "cheap", "strong"],
+                bgClass: "linear-gradient(to bottom, #94a3b8, #cbd5e1)", // Overcast
+                bgSuccess: "linear-gradient(to bottom, #38bdf8, #bae6fd)", // Sunny
+                charIdle: "🥶",
+                charSuccess: "🏊‍♂️",
+                prop: "🌊",
+                itemLeft: "🧊",
+                itemRight: "☀️",
+                showSun: true
+            },
+            {
+                base: "He is too young to drive.",
+                targetStart: "He isn't",
+                targetEnd: "enough.",
+                correctWord: "old",
+                options: ["old", "tall", "experienced", "hot"],
+                bgClass: "linear-gradient(to bottom, #fca5a5, #fef08a)",
+                bgSuccess: "linear-gradient(to bottom, #86efac, #dcfce3)",
+                charIdle: "👶",
+                charSuccess: "🚗",
+                prop: "🛣️",
+                itemLeft: "🍼",
+                itemRight: "🎂",
+                showSun: false
+            },
+            {
+                base: "She is too short to reach.",
+                targetStart: "She isn't",
+                targetEnd: "enough.",
+                correctWord: "tall",
+                options: ["strong", "tall", "close", "big"],
+                bgClass: "linear-gradient(to bottom, #e2e8f0, #f8fafc)",
+                bgSuccess: "linear-gradient(to bottom, #c4b5fd, #fdf4ff)",
+                charIdle: "👧",
+                charSuccess: "🧍‍♀️",
+                prop: "📚",
+                itemLeft: "📏",
+                itemRight: "🪜",
+                showSun: false
+            },
+            {
+                base: "He is too weak to lift it.",
+                targetStart: "He isn't",
+                targetEnd: "enough.",
+                correctWord: "strong",
+                options: ["expensive", "far", "strong", "high"],
+                bgClass: "linear-gradient(to bottom, #d1d5db, #f1f5f9)",
+                bgSuccess: "linear-gradient(to bottom, #fcd34d, #fffbeb)",
+                charIdle: "😩",
+                charSuccess: "💪",
+                prop: "📺",
+                itemLeft: "🪶",
+                itemRight: "🏋️",
+                showSun: false
+            },
+            {
+                base: "The rent is too expensive.",
+                targetStart: "It isn't",
+                targetEnd: "enough.",
+                correctWord: "cheap",
+                options: ["cheap", "close", "quiet", "easy"],
+                bgClass: "linear-gradient(to bottom, #cbd5e1, #e2e8f0)",
+                bgSuccess: "linear-gradient(to bottom, #a7f3d0, #ecfdf5)",
+                charIdle: "💸",
+                charSuccess: "🤑",
+                prop: "🏠",
+                itemLeft: "💰",
+                itemRight: "🏷️",
+                showSun: false
+            }
+        ];
+
+        let currentIndex = 0;
+        let isAnimating = false;
+
+        // DOM Elements
+        const stageBg = document.getElementById('stage-bg');
+        const scaleBeam = document.getElementById('scale-beam');
+        const dioramaSun = document.getElementById('diorama-sun');
+        const dioramaCharacter = document.getElementById('diorama-character');
+        const dioramaProp = document.getElementById('diorama-prop');
+        const itemLeft = document.getElementById('item-left');
+        const itemRight = document.getElementById('item-right');
+        
+        const sentenceBase = document.getElementById('sentence-base');
+        const sentenceTargetStart = document.getElementById('sentence-target-start');
+        const sentenceTargetEnd = document.getElementById('sentence-target-end');
+        const targetBlank = document.getElementById('target-blank');
+        
+        const optionsGrid = document.getElementById('options-grid');
+        const progressTracker = document.getElementById('progress-tracker');
+
+        // Web Audio API Setup
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playThudSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.5, audioCtx.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.15);
+        }
+
+        function playChimeSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.4);
+        }
+
+        function playErrorSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+
+        function playWinSound() {
+            initAudio();
+            const notes = [523.25, 659.25, 783.99, 1046.50]; 
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'triangle';
+                osc.frequency.value = freq;
+                const startTime = audioCtx.currentTime + (i * 0.1);
+                gain.gain.setValueAtTime(0, startTime);
+                gain.gain.linearRampToValueAtTime(0.3, startTime + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.4);
+                osc.start(startTime);
+                osc.stop(startTime + 0.4);
+            });
+        }
+
+        // --- STREAMING_CHUNK: Core Logic ---
+
+        function initGame() {
+            // Shuffle main data array for replayability
+            gameData.sort(() => Math.random() - 0.5);
+            loadLevel(currentIndex);
+        }
+
+        function loadLevel(index) {
+            if (index >= gameData.length) {
+                showEndScreen();
+                return;
+            }
+
+            const data = gameData[index];
+            isAnimating = false;
+
+            // UI Reset
+            progressTracker.innerText = `${index + 1} / ${gameData.length}`;
+            
+            // Text Content
+            sentenceBase.innerText = data.base;
+            sentenceTargetStart.innerText = data.targetStart;
+            sentenceTargetEnd.innerText = data.targetEnd;
+            targetBlank.innerText = '';
+            targetBlank.classList.remove('border-transparent');
+
+            // Scale Reset
+            scaleBeam.className = 'scale-beam tilt-left';
+            itemLeft.innerText = data.itemLeft;
+            itemRight.innerText = data.itemRight;
+            itemRight.className = 'scale-item text-4xl opacity-0 scale-50'; // Hide right item initially
+
+            // Diorama Reset
+            stageBg.style.background = data.bgClass;
+            dioramaProp.innerText = data.prop;
+            dioramaCharacter.innerText = data.charIdle;
+            dioramaCharacter.className = 'absolute bottom-20 left-10 text-5xl transition-all duration-500 z-5'; // base classes
+            
+            dioramaSun.className = 'absolute top-20 right-20 text-4xl opacity-0 transform scale-50 transition-all duration-800';
+            if(data.showSun) dioramaSun.innerText = "☀️";
+            else dioramaSun.innerText = "";
+
+            // Build Options Grid
+            optionsGrid.innerHTML = '';
+            // Shuffle options
+            const shuffledOptions = [...data.options].sort(() => Math.random() - 0.5);
+            
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'word-card font-display font-bold tracking-wide active:scale-95 transition-transform';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt, btn);
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedWord, btnEl) {
+            if (isAnimating) return;
+            initAudio(); // For iOS
+
+            const data = gameData[currentIndex];
+
+            if (selectedWord === data.correctWord) {
+                handleSuccess(selectedWord, btnEl, data);
+            } else {
+                handleError(btnEl);
+            }
+        }
+
+        function handleSuccess(word, btnEl, data) {
+            isAnimating = true;
+            
+            // UI Updates
+            btnEl.classList.add('success');
+            targetBlank.innerText = word;
+            targetBlank.classList.add('border-transparent');
+
+            // Scale Animation
+            itemRight.className = 'scale-item text-4xl anim-pop'; // Pop in the counter-weight
+            playThudSound();
+
+            setTimeout(() => {
+                scaleBeam.className = 'scale-beam tilt-balanced';
+                playChimeSound();
+
+                // Diorama Success Transformation
+                stageBg.style.background = data.bgSuccess;
+                dioramaCharacter.innerText = data.charSuccess;
+                dioramaCharacter.classList.add('char-jump');
+                
+                if(data.showSun) {
+                    dioramaSun.classList.add('sun-active');
+                }
+
+                // Proceed to next
+                setTimeout(() => {
+                    currentIndex++;
+                    loadLevel(currentIndex);
+                }, 2000);
+
+            }, 600); // Wait for item pop
+        }
+
+        function handleError(btnEl) {
+            playErrorSound();
+            btnEl.classList.add('shake-error');
+            setTimeout(() => btnEl.classList.remove('shake-error'), 400);
+        }
+
+        function showEndScreen() {
+            playWinSound();
+            const modal = document.getElementById('end-modal');
+            const content = document.getElementById('modal-content');
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            setTimeout(() => {
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+            }, 50);
+        }
+
+        // Boot
+        window.onload = initGame;
+
+    </script>
+</body>
+</html>
